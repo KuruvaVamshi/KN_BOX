@@ -167,11 +167,11 @@ export function BookSlotPage() {
           </div>
 
           <Link
-            to="/"
+            to="/scores"
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/35 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-black/55"
           >
             <Radio className="h-3.5 w-3.5 text-rose-400" />
-            Live Scores
+            Tournament Scores
           </Link>
         </div>
 

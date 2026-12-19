@@ -59,7 +59,7 @@ export function AdminLoginPage() {
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Live Scoreboard
+          <ArrowLeft className="h-4 w-4" /> Back to Slot Booking
         </Link>
 
         <div className="rounded-2xl border border-white/10 bg-[#0E1813] p-6 shadow-2xl">

@@ -56,7 +56,7 @@ export function QRCodeModal({
           <div className="flex items-center gap-2">
             <QrCode className="h-5 w-5 text-emerald-400" />
             <h3 className="font-display text-lg font-bold text-white">
-              Turf Live Score QR
+              KN Box Cricket QR
             </h3>
           </div>
           <button
@@ -70,14 +70,14 @@ export function QRCodeModal({
         </div>
 
         <p className="mt-1.5 text-xs text-slate-400">
-          Print or share this QR at the turf—spectators can scan to follow live scores with zero login.
+          Print or share this QR at the turf—players and spectators can scan to book a slot or follow tournament scores with zero login.
         </p>
 
         <div className="mt-4 flex flex-col items-center rounded-xl bg-[#F4FAF6] p-4">
           {dataUrl ? (
             <img
               src={dataUrl}
-              alt="KN Box Cricket Live Score QR Code"
+              alt="KN Box Cricket QR Code"
               className="h-52 w-52 rounded-lg"
             />
           ) : (
@@ -107,7 +107,7 @@ export function QRCodeModal({
         {dataUrl && (
           <a
             href={dataUrl}
-            download="kn-box-cricket-live-qr.png"
+            download="kn-box-cricket-qr.png"
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-black tap-feedback hover:bg-emerald-400"
           >
             <Download className="h-4 w-4" />

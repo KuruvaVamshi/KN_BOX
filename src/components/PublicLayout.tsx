@@ -72,7 +72,7 @@ export function PublicLayout() {
         style={{ backgroundColor: 'var(--turf-header)' }}
         className="sticky top-0 z-30 border-b border-white/15 backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-2.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 bg-gradient-to-br from-emerald-400/35 via-teal-500/25 to-amber-400/35 shadow-lg">
               <CricketBadgeIcon className="h-8 w-8" />
@@ -81,30 +81,30 @@ export function PublicLayout() {
               <div className="truncate font-display text-sm font-extrabold tracking-tight text-white sm:text-base">
                 KN Box Cricket
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                Turf Stadium Live
+              <div className="truncate text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                Turf Slot Booking
               </div>
             </div>
           </Link>
 
-          {/* Desktop nav */}
+          {/* Desktop nav: Bookings primary, Tournament Scores on the right */}
           <nav className="hidden md:flex items-center gap-1 shrink-0" aria-label="Primary navigation">
             <NavItem
               to="/"
-              label={
-                <>
-                  <span className="lg:hidden">Live</span>
-                  <span className="hidden lg:inline">Live Scores</span>
-                </>
-              }
-              icon={<Radio className="h-4 w-4" />}
-              end
-            />
-            <NavItem
-              to="/book"
               label="Book a Slot"
               icon={<CalendarCheck className="h-4 w-4" />}
               accent="amber"
+              end
+            />
+            <NavItem
+              to="/scores"
+              label={
+                <>
+                  <span className="lg:hidden">Scores</span>
+                  <span className="hidden lg:inline">Tournament Scores</span>
+                </>
+              }
+              icon={<Radio className="h-4 w-4" />}
             />
             <NavItem
               to="/matches"
@@ -130,7 +130,7 @@ export function PublicLayout() {
               type="button"
               onClick={() => setQrOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white tap-feedback hover:bg-white/15"
-              title="Show QR code for spectators"
+              title="Show QR code for booking & tournament scores"
             >
               <QrCode className="h-4 w-4 text-emerald-300" />
               <span className="hidden lg:inline">QR</span>
@@ -166,12 +166,13 @@ export function PublicLayout() {
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 items-center border-t border-white/15 px-1 py-1.5 backdrop-blur-md md:hidden"
         aria-label="Mobile navigation"
       >
-        <MobileTab to="/" label="Live Scores" icon={<Radio className="h-5 w-5" />} end />
         <MobileTab
-          to="/book"
+          to="/"
           label="Book a Slot"
           icon={<CalendarCheck className="h-5 w-5" />}
+          end
         />
+        <MobileTab to="/scores" label="Scores" icon={<Radio className="h-5 w-5" />} />
         <MobileTab to="/matches" label="Matches" icon={<CalendarDays className="h-5 w-5" />} />
         <MobileTab to="/teams" label="Teams" icon={<Users className="h-5 w-5" />} />
       </nav>

@@ -41,14 +41,15 @@ export function App() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Public Spectator & Booking Website */}
+          {/* Public Booking Homepage & Occasional Tournament Scoreboard */}
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<LiveScoreboardPage />} />
+            <Route path="/" element={<BookSlotPage />} />
+            <Route path="/book" element={<Navigate to="/" replace />} />
+            <Route path="/slots" element={<Navigate to="/" replace />} />
+            <Route path="/scores" element={<LiveScoreboardPage />} />
             <Route path="/matches" element={<MatchesPage />} />
             <Route path="/matches/:id" element={<MatchDetailPage />} />
             <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/book" element={<BookSlotPage />} />
-            <Route path="/slots" element={<Navigate to="/book" replace />} />
           </Route>
 
           {/* Admin Auth & Protected Console (Scoring & Bookings separated in nav) */}
