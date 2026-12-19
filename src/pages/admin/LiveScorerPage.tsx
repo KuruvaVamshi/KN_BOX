@@ -248,7 +248,7 @@ export function LiveScorerPage() {
     return (
       <div className="rounded-2xl border border-white/10 bg-[#0E1813] p-6 text-center">
         <p className="text-sm text-slate-300">Match not found.</p>
-        <Link to="/admin" className="mt-3 inline-block text-xs text-emerald-400">
+        <Link to="/admin/matches" className="mt-3 inline-block text-xs text-emerald-400">
           Back to Matches
         </Link>
       </div>
@@ -544,7 +544,7 @@ export function LiveScorerPage() {
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          to="/admin"
+          to="/admin/matches"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Matches

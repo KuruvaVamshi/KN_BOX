@@ -7,9 +7,9 @@ import {
   Clock,
   MapPin,
   Phone,
-  Radio,
   RefreshCw,
   Trash2,
+  Trophy,
   Wallet,
   WifiOff,
 } from 'lucide-react';
@@ -168,10 +168,20 @@ export function BookSlotPage() {
 
           <Link
             to="/scores"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/35 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-black/55"
+            className="group inline-flex items-center gap-2.5 rounded-2xl border-2 border-amber-300/60 bg-gradient-to-r from-emerald-500/30 via-teal-500/25 to-amber-400/30 px-3.5 py-2.5 shadow-lg tap-feedback transition-transform hover:scale-[1.02] hover:border-amber-300"
           >
-            <Radio className="h-3.5 w-3.5 text-rose-400" />
-            Tournament Scores
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300 border border-amber-300/40">
+              <Trophy className="h-4 w-4" />
+            </div>
+            <div className="text-left leading-tight">
+              <div className="text-xs font-black text-white">
+                Tournament Live Scorecard
+              </div>
+              <div className="text-[10px] font-semibold text-emerald-100">
+                Scores, matches & teams
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-amber-300 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
 
@@ -414,7 +424,7 @@ export function BookSlotPage() {
 
       {/* Floating Multi-Slot Action Bar */}
       {selectedSlots.length > 0 && !modalOpen && (
-        <div className="fixed inset-x-0 bottom-16 md:bottom-4 z-40 px-4">
+        <div className="fixed inset-x-0 bottom-4 z-40 px-4">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-2xl border-2 border-amber-300/70 bg-[#0A2B1B]/95 p-3 shadow-2xl backdrop-blur-md">
             <div className="flex items-center gap-2.5 min-w-0">
               <button

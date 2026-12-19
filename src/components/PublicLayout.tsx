@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  ArrowLeft,
   CalendarCheck,
   CalendarDays,
   Lock,
@@ -8,6 +9,7 @@ import {
   QrCode,
   Radio,
   ShieldAlert,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -26,6 +28,11 @@ const THEME_KEY = 'kn_box_turf_theme';
 
 export function PublicLayout() {
   const [qrOpen, setQrOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isTournamentView =
+    pathname.startsWith('/scores') ||
+    pathname.startsWith('/matches') ||
+    pathname.startsWith('/teams');
   const [theme, setTheme] = useState<TurfTheme>(() => {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'neon' || saved === 'fire') return saved;
@@ -51,7 +58,9 @@ export function PublicLayout() {
         background:
           'linear-gradient(180deg, var(--turf-bg) 0%, var(--turf-bg-2) 100%)',
       }}
-      className="relative min-h-screen text-[#F8FFFB] pb-20 md:pb-8 overflow-x-hidden transition-colors duration-300"
+      className={`relative min-h-screen text-[#F8FFFB] ${
+        isTournamentView ? 'pb-20 md:pb-8' : 'pb-8'
+      } overflow-x-hidden transition-colors duration-300`}
     >
       {/* Mowed Turf Stripes + Bright Stadium Floodlights + Visible Cricket Gear Pattern */}
       <div
@@ -82,37 +91,53 @@ export function PublicLayout() {
                 KN Box Cricket
               </div>
               <div className="truncate text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                Turf Slot Booking
+                {isTournamentView ? 'Tournament Live' : 'Turf Slot Booking'}
               </div>
             </div>
           </Link>
 
-          {/* Desktop nav: Bookings primary, Tournament Scores on the right */}
-          <nav className="hidden md:flex items-center gap-1 shrink-0" aria-label="Primary navigation">
-            <NavItem
-              to="/"
-              label="Book a Slot"
-              icon={<CalendarCheck className="h-4 w-4" />}
-              accent="amber"
-              end
-            />
-            <NavItem
-              to="/scores"
-              label={
-                <>
-                  <span className="lg:hidden">Scores</span>
-                  <span className="hidden lg:inline">Tournament Scores</span>
-                </>
-              }
-              icon={<Radio className="h-4 w-4" />}
-            />
-            <NavItem
-              to="/matches"
-              label="Matches"
-              icon={<CalendarDays className="h-4 w-4" />}
-            />
-            <NavItem to="/teams" label="Teams" icon={<Users className="h-4 w-4" />} />
-          </nav>
+          {/* Desktop nav: bookings page stays clean with ONE special Tournament button;
+              tournament tabs appear only after opening the Tournament Live Scorecard. */}
+          {isTournamentView ? (
+            <nav
+              className="hidden md:flex items-center gap-1 shrink-0"
+              aria-label="Tournament navigation"
+            >
+              <NavItem
+                to="/"
+                label="Book a Slot"
+                icon={<ArrowLeft className="h-4 w-4" />}
+                accent="amber"
+                end
+              />
+              <NavItem
+                to="/scores"
+                label={
+                  <>
+                    <span className="lg:hidden">Live</span>
+                    <span className="hidden lg:inline">Live Scorecard</span>
+                  </>
+                }
+                icon={<Radio className="h-4 w-4" />}
+              />
+              <NavItem
+                to="/matches"
+                label="Matches"
+                icon={<CalendarDays className="h-4 w-4" />}
+              />
+              <NavItem to="/teams" label="Teams" icon={<Users className="h-4 w-4" />} />
+            </nav>
+          ) : (
+            <div className="hidden md:flex items-center shrink-0">
+              <Link
+                to="/scores"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-emerald-300/60 bg-gradient-to-r from-emerald-500/25 via-teal-500/20 to-amber-400/25 px-3.5 py-2 text-xs font-extrabold text-white shadow-lg tap-feedback transition-transform hover:scale-[1.02] hover:border-amber-300/80"
+              >
+                <Trophy className="h-4 w-4 text-amber-300" />
+                <span>Tournament Live Scorecard</span>
+              </Link>
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -160,22 +185,24 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      {/* Mobile bottom tab bar */}
-      <nav
-        style={{ backgroundColor: 'var(--turf-header)' }}
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 items-center border-t border-white/15 px-1 py-1.5 backdrop-blur-md md:hidden"
-        aria-label="Mobile navigation"
-      >
-        <MobileTab
-          to="/"
-          label="Book a Slot"
-          icon={<CalendarCheck className="h-5 w-5" />}
-          end
-        />
-        <MobileTab to="/scores" label="Scores" icon={<Radio className="h-5 w-5" />} />
-        <MobileTab to="/matches" label="Matches" icon={<CalendarDays className="h-5 w-5" />} />
-        <MobileTab to="/teams" label="Teams" icon={<Users className="h-5 w-5" />} />
-      </nav>
+      {/* Mobile bottom tab bar — shown only inside the Tournament view so the Bookings homepage stays uncluttered */}
+      {isTournamentView && (
+        <nav
+          style={{ backgroundColor: 'var(--turf-header)' }}
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 items-center border-t border-white/15 px-1 py-1.5 backdrop-blur-md md:hidden"
+          aria-label="Tournament mobile navigation"
+        >
+          <MobileTab
+            to="/"
+            label="Book Slot"
+            icon={<CalendarCheck className="h-5 w-5" />}
+            end
+          />
+          <MobileTab to="/scores" label="Live" icon={<Radio className="h-5 w-5" />} />
+          <MobileTab to="/matches" label="Matches" icon={<CalendarDays className="h-5 w-5" />} />
+          <MobileTab to="/teams" label="Teams" icon={<Users className="h-5 w-5" />} />
+        </nav>
+      )}
 
       <QRCodeModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </div>

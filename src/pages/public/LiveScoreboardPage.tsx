@@ -259,7 +259,7 @@ export function LiveScoreboardPage() {
               View Teams
             </Link>
             <Link
-              to="/admin"
+              to="/admin/matches"
               className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-black hover:bg-amber-300"
             >
               Admin Setup

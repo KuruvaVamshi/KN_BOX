@@ -127,7 +127,8 @@ export function AdminLayout() {
               Booking Admin
             </span>
             <NavLink
-              to="/admin/bookings"
+              to="/admin"
+              end
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
@@ -137,7 +138,7 @@ export function AdminLayout() {
               }
             >
               <CalendarCheck className="h-3.5 w-3.5" />
-              Slot Bookings
+              Booking Approvals
             </NavLink>
           </div>
 
@@ -148,8 +149,7 @@ export function AdminLayout() {
               Score Admin
             </span>
             <NavLink
-              to="/admin"
-              end
+              to="/admin/matches"
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive

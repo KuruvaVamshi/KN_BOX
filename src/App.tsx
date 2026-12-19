@@ -52,13 +52,14 @@ export function App() {
             <Route path="/teams" element={<TeamsPage />} />
           </Route>
 
-          {/* Admin Auth & Protected Console (Scoring & Bookings separated in nav) */}
+          {/* Admin Auth & Protected Console (Booking Approvals first, Score Admin secondary) */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminMatchesPage />} />
+            <Route index element={<AdminBookingsPage />} />
+            <Route path="bookings" element={<Navigate to="/admin" replace />} />
+            <Route path="matches" element={<AdminMatchesPage />} />
             <Route path="teams" element={<AdminTeamsPage />} />
             <Route path="score/:id" element={<LiveScorerPage />} />
-            <Route path="bookings" element={<AdminBookingsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

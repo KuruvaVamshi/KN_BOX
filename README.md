@@ -3,8 +3,8 @@
 A unified, mobile-first web app combining **Live Tournament Scoring** and **Turf Slot Booking** in one **React + Vite + Tailwind CSS + Supabase + Cloudflare Pages** build and deployment.
 
 ## Routes
-- Public: `/` (Book a Slot — homepage; `/book` & `/slots` redirect here), `/scores` (Tournament Scores), `/matches`, `/matches/:id`, `/teams`
-- Admin (Supabase Auth): `/admin/login`, `/admin/bookings` (Slot Bookings — gated by `public.booking_staff`), `/admin` (Matches & Scoring), `/admin/teams`, `/admin/score/:id`
+- Public: `/` (Book a Slot — default view; `/book` & `/slots` redirect here). Clicking **Tournament Live Scorecard** opens `/scores`, with `/matches`, `/matches/:id`, and `/teams`.
+- Admin (Supabase Auth): `/admin/login`, `/admin` (Booking Approvals — first priority; `/admin/bookings` redirects here, gated by `public.booking_staff`), `/admin/matches` (Matches & Scoring), `/admin/teams`, `/admin/score/:id`
 
 ## Local Development (Isolated Demo Mode — Never Touches Production `.env`)
 
