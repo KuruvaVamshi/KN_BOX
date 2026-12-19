@@ -1,36 +1,50 @@
-# KN Box Cricket Tournament
+# KN Box Cricket — Live Scoreboard & Slot Booking
 
-A fast, mobile-first, **100% free (no credit card required)** live scoring and spectator scoreboard web app built with **React + Vite + Tailwind CSS + Supabase + Cloudflare Pages**.
+A unified, mobile-first web app combining **Live Tournament Scoring** and **Turf Slot Booking** in one **React + Vite + Tailwind CSS + Supabase + Cloudflare Pages** build and deployment.
 
-## Local Development (Runs Immediately in Demo Mode)
+## Routes
+- Public: `/` (Live Scores), `/book` (Book a Slot; `/slots` redirects here), `/matches`, `/matches/:id`, `/teams`
+- Admin (Supabase Auth): `/admin/login`, `/admin` (Matches & Scoring), `/admin/teams`, `/admin/score/:id`, `/admin/bookings` (Slot Bookings — gated by `public.booking_staff`)
+
+## Local Development (Isolated Demo Mode — Never Touches Production `.env`)
 
 ```bash
 npm install
-npm run dev
+npm run dev:demo
 ```
 
-Without a `.env` file, the app automatically runs in **Local Demo Mode** (stored in `localStorage` with instant cross-tab `BroadcastChannel` live updates).
-- Demo Admin Login: `admin@turfhunter.local` / `turf2026`
+`npm run dev:demo` loads `.env.demo` (`VITE_LOCAL_DEMO_MODE=true`), forcing all tournament scoring and booking flows to run against browser `localStorage` + cross-tab `BroadcastChannel` with dummy seed records.
+- Demo Admin Login (Score & Booking Admin): `admin@turfhunter.local` / `turf2026`
 
-## 100% Free Production Setup (Supabase + Cloudflare Pages)
+To test against a **local or staging Supabase** project instead, create `.env.local` (never committed) with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_LOCAL_DEMO_MODE=false`, then run `npm run dev`.
 
-### 1. Supabase Setup (Free Plan — No Credit Card)
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** -> paste and run [`supabase/schema.sql`](./supabase/schema.sql).
-   - Creates `teams`, `players`, `matches`, `ball_events`, `ball_undo_snapshots`, RLS policies, atomic `record_ball` / `undo_last_ball` / `update_match_state` RPCs, and the public `tournament-media` Storage bucket.
-3. Go to **Authentication -> Sign In / Providers -> Email** (or User Signups) and **disable new user signups** so public visitors cannot register admin accounts.
-4. Go to **Authentication -> Users -> Add User**, create your tournament admin email/password, and check **Auto Confirm User**.
-5. Go to **Project Settings -> API** and copy your **Project URL** and **`anon` `public` key**.
-6. Create `.env` locally (see `.env.example`):
-   ```env
-   VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
-   VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+## Supabase Setup (Staging First, Then Approved Production Rollout)
+
+### 1. Existing Scoreboard Schema (Keep Untouched on Production)
+- New projects only: open **SQL Editor** -> paste and run [`supabase/schema.sql`](./supabase/schema.sql).
+- Disable public email signups in **Authentication -> Sign In / Providers -> Email**, then add staff accounts manually under **Authentication -> Users**.
+
+### 2. Additive Booking Migration (Does Not Touch Scoring Tables)
+1. Apply [`supabase/migrations/20261219_add_bookings.sql`](./supabase/migrations/20261219_add_bookings.sql) in a **local or staging** Supabase SQL Editor first.
+2. Grant booking staff access to an existing admin Auth user:
+   ```sql
+   insert into public.booking_staff (user_id, role, display_name)
+   select id, 'owner', email
+   from auth.users
+   where email = 'ADMIN_EMAIL_HERE'
+   on conflict (user_id) do nothing;
    ```
+3. Run [`supabase/tests/booking_verification.sql`](./supabase/tests/booking_verification.sql) against staging/local Postgres (it runs inside a transaction and rolls back dummy records).
+4. Only after verifying staging, apply the same migration to production and confirm `/book` + `/admin/bookings` before retiring the legacy Google Sheets app.
 
-### 2. Deploy Frontend to Cloudflare Pages (Free Plan — Unlimited Static Bandwidth)
-1. Push this repository to GitHub (or run `npm run build` and upload `dist/` directly in Cloudflare Pages).
-2. In Cloudflare Dashboard -> **Workers & Pages -> Create -> Pages**:
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-3. Deploy — you get a permanent free HTTPS URL (`https://<project>.pages.dev`), and you can generate/download a free QR code for the turf right inside the app header!
+## Verification & Deploy Notes
+- Tests: `npm test`
+- Build: `npm run build` (outputs `dist/` with SPA fallback configured in `wrangler.jsonc`)
+- Cloudflare Pages / Workers Static Assets settings:
+  - Build command: `npm run build`
+  - Build output directory: `dist`
+  - Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (never expose a `service_role` / secret key in frontend env vars)
+
+### Rollback Plan
+- **Frontend:** Revert the commit / redeploy the prior Cloudflare deployment.
+- **Database:** `20261219_add_bookings.sql` is strictly additive; if needed, leave the tables in place unused, or explicitly drop only the `booking_*` / `bookings` / `_create_booking_tx` / `*_booking*` objects after exporting any accepted reservations. Scoring tables remain completely untouched.

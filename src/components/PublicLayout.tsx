@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  CalendarCheck,
   CalendarDays,
   Lock,
   Palette,
@@ -87,8 +88,24 @@ export function PublicLayout() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            <NavItem to="/" label="Live" icon={<Radio className="h-4 w-4" />} end />
+          <nav className="hidden md:flex items-center gap-1 shrink-0" aria-label="Primary navigation">
+            <NavItem
+              to="/"
+              label={
+                <>
+                  <span className="lg:hidden">Live</span>
+                  <span className="hidden lg:inline">Live Scores</span>
+                </>
+              }
+              icon={<Radio className="h-4 w-4" />}
+              end
+            />
+            <NavItem
+              to="/book"
+              label="Book a Slot"
+              icon={<CalendarCheck className="h-4 w-4" />}
+              accent="amber"
+            />
             <NavItem
               to="/matches"
               label="Matches"
@@ -97,7 +114,7 @@ export function PublicLayout() {
             <NavItem to="/teams" label="Teams" icon={<Users className="h-4 w-4" />} />
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={cycleTheme}
@@ -105,7 +122,7 @@ export function PublicLayout() {
               title="Switch Stadium Color Theme"
             >
               <span className={`h-2.5 w-2.5 rounded-full ${activeThemeMeta.dot}`} />
-              <Palette className="h-3.5 w-3.5 text-amber-300 hidden sm:inline" />
+              <Palette className="h-3.5 w-3.5 text-amber-300 hidden lg:inline" />
               <span className="text-[11px]">{activeThemeMeta.label}</span>
             </button>
 
@@ -116,7 +133,7 @@ export function PublicLayout() {
               title="Show QR code for spectators"
             >
               <QrCode className="h-4 w-4 text-emerald-300" />
-              <span className="hidden sm:inline">QR</span>
+              <span className="hidden lg:inline">QR</span>
             </button>
 
             <Link
@@ -146,9 +163,15 @@ export function PublicLayout() {
       {/* Mobile bottom tab bar */}
       <nav
         style={{ backgroundColor: 'var(--turf-header)' }}
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/15 px-2 py-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 items-center border-t border-white/15 px-1 py-1.5 backdrop-blur-md md:hidden"
+        aria-label="Mobile navigation"
       >
-        <MobileTab to="/" label="Live" icon={<Radio className="h-5 w-5" />} end />
+        <MobileTab to="/" label="Live Scores" icon={<Radio className="h-5 w-5" />} end />
+        <MobileTab
+          to="/book"
+          label="Book a Slot"
+          icon={<CalendarCheck className="h-5 w-5" />}
+        />
         <MobileTab to="/matches" label="Matches" icon={<CalendarDays className="h-5 w-5" />} />
         <MobileTab to="/teams" label="Teams" icon={<Users className="h-5 w-5" />} />
       </nav>
@@ -163,23 +186,34 @@ function NavItem({
   label,
   icon,
   end,
+  accent = 'emerald',
 }: {
   to: string;
-  label: string;
+  label: React.ReactNode;
   icon: React.ReactNode;
   end?: boolean;
+  accent?: 'emerald' | 'amber';
 }) {
   return (
     <NavLink
       to={to}
       end={end}
-      className={({ isActive }) =>
-        `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+      className={({ isActive }) => {
+        const base =
+          'inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors lg:px-3';
+        if (accent === 'amber') {
+          return `${base} ${
+            isActive
+              ? 'bg-amber-400 text-black shadow-md'
+              : 'border border-amber-300/35 bg-amber-400/15 text-amber-100 hover:bg-amber-400/25 hover:text-white'
+          }`;
+        }
+        return `${base} ${
           isActive
             ? 'bg-emerald-400 text-black shadow-md'
             : 'text-slate-200 hover:bg-white/10 hover:text-white'
-        }`
-      }
+        }`;
+      }}
     >
       {icon}
       {label}
@@ -203,7 +237,7 @@ function MobileTab({
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex flex-col items-center gap-0.5 rounded-xl px-5 py-1.5 text-[11px] font-bold ${
+        `flex flex-col items-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1.5 text-[11px] font-bold transition-colors ${
           isActive ? 'text-amber-300' : 'text-slate-300'
         }`
       }

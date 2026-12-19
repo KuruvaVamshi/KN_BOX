@@ -1,6 +1,7 @@
 node_modules
 dist
 tsconfig.tsbuildinfo
+KN-BOX-Booking-main/
 .env
 .env.local
 .env.*.local

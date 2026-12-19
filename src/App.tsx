@@ -6,6 +6,9 @@ import { MatchDetailPage } from './pages/public/MatchDetailPage';
 import { MatchesPage } from './pages/public/MatchesPage';
 import { TeamsPage } from './pages/public/TeamsPage';
 
+const BookSlotPage = lazy(() =>
+  import('./pages/public/BookSlotPage').then((m) => ({ default: m.BookSlotPage }))
+);
 const AdminLayout = lazy(() =>
   import('./components/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
@@ -17,6 +20,9 @@ const AdminMatchesPage = lazy(() =>
 );
 const AdminTeamsPage = lazy(() =>
   import('./pages/admin/AdminTeamsPage').then((m) => ({ default: m.AdminTeamsPage }))
+);
+const AdminBookingsPage = lazy(() =>
+  import('./pages/admin/AdminBookingsPage').then((m) => ({ default: m.AdminBookingsPage }))
 );
 const LiveScorerPage = lazy(() =>
   import('./pages/admin/LiveScorerPage').then((m) => ({ default: m.LiveScorerPage }))
@@ -35,20 +41,23 @@ export function App() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Public Spectator Website */}
+          {/* Public Spectator & Booking Website */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<LiveScoreboardPage />} />
             <Route path="/matches" element={<MatchesPage />} />
             <Route path="/matches/:id" element={<MatchDetailPage />} />
             <Route path="/teams" element={<TeamsPage />} />
+            <Route path="/book" element={<BookSlotPage />} />
+            <Route path="/slots" element={<Navigate to="/book" replace />} />
           </Route>
 
-          {/* Admin Auth & Protected Console */}
+          {/* Admin Auth & Protected Console (Scoring & Bookings separated in nav) */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminMatchesPage />} />
             <Route path="teams" element={<AdminTeamsPage />} />
             <Route path="score/:id" element={<LiveScorerPage />} />
+            <Route path="bookings" element={<AdminBookingsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

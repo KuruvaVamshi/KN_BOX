@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import {
@@ -10,18 +10,30 @@ import {
 } from '../../services/tournamentStore';
 import { alertError, toastSuccess } from '../../utils/sweetAlert';
 
+function getSafeNextPath(raw: string | null): string {
+  if (!raw) return '/admin';
+  const isAdminPath =
+    raw === '/admin' || raw.startsWith('/admin/') || raw.startsWith('/admin?');
+  if (!isAdminPath) return '/admin';
+  if (raw.startsWith('//') || raw.includes('\\')) return '/admin';
+  if (raw === '/admin/login' || raw.startsWith('/admin/login?')) return '/admin';
+  return raw;
+}
+
 export function AdminLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get('next'));
 
   useEffect(() => {
     getSessionEmail().then((existing) => {
-      if (existing) navigate('/admin', { replace: true });
+      if (existing) navigate(nextPath, { replace: true });
     });
-  }, [navigate]);
+  }, [navigate, nextPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +42,7 @@ export function AdminLoginPage() {
     try {
       await signInAdmin(email, password);
       toastSuccess('Signed in to KN Box Cricket Admin');
-      navigate('/admin', { replace: true });
+      navigate(nextPath, { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed';
       setError(msg);
@@ -60,7 +72,7 @@ export function AdminLoginPage() {
                 Admin Login
               </h1>
               <p className="text-xs text-slate-400">
-                KN Box Cricket Scorer & Tournament Panel
+                KN Box Cricket Score & Booking Admin
               </p>
             </div>
           </div>
