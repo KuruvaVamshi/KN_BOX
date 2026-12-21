@@ -4,7 +4,7 @@ A unified, mobile-first web app combining **Live Tournament Scoring** and **Turf
 
 ## Routes
 - Public: `/` (Book a Slot — default view; `/book` & `/slots` redirect here). Clicking **Tournament Live Scorecard** opens `/scores`, with `/matches`, `/matches/:id`, and `/teams`.
-- Admin (Supabase Auth): `/admin/login`, `/admin` (Booking Approvals — first priority; `/admin/bookings` redirects here, gated by `public.booking_staff`), `/admin/matches` (Matches & Scoring), `/admin/teams`, `/admin/score/:id`
+- Admin (Supabase Auth): `/admin/login`, `/admin` (Booking Approvals — first priority; `/admin/bookings` redirects here, gated by `public.booking_staff`), `/admin/matches` (Matches & Scoring), `/admin/teams`, `/admin/score/:id` (gated by `public.score_staff`), `/admin/admins` (Owner-only Manage Admins)
 
 ## Local Development (Isolated Demo Mode — Never Touches Production `.env`)
 
@@ -36,6 +36,11 @@ To test against a **local or staging Supabase** project instead, create `.env.lo
    ```
 3. Run [`supabase/tests/booking_verification.sql`](./supabase/tests/booking_verification.sql) against staging/local Postgres (it runs inside a transaction and rolls back dummy records).
 4. Only after verifying staging, apply the same migration to production and confirm `/book` + `/admin/bookings` before retiring the legacy Google Sheets app.
+
+### 3. Owner-Managed Admins (Booking Admin & Live Score Admin)
+1. Run [`supabase/migrations/20261221_add_owner_admin_management.sql`](./supabase/migrations/20261221_add_owner_admin_management.sql) in **SQL Editor**. This creates `public.score_staff`, auto-seeds existing `owner` accounts so you keep scoring access, and tightens scoring/storage write policies to `public.is_score_staff()`.
+2. Deploy [`supabase/functions/manage-admins/index.ts`](./supabase/functions/manage-admins/index.ts) in **Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor** with name `manage-admins`. (Uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` automatically — never put service keys in Vercel or `.env`.)
+3. Owners can then open **`/admin/admins` (Manage Admins)** to add/remove email+password admins for Booking Approvals & Exceptions, Live Score Admin, or both.
 
 ## Verification & Deploy Notes
 - Tests: `npm test`

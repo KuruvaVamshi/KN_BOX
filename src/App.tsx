@@ -24,6 +24,9 @@ const AdminTeamsPage = lazy(() =>
 const AdminBookingsPage = lazy(() =>
   import('./pages/admin/AdminBookingsPage').then((m) => ({ default: m.AdminBookingsPage }))
 );
+const AdminManagePage = lazy(() =>
+  import('./pages/admin/AdminManagePage').then((m) => ({ default: m.AdminManagePage }))
+);
 const LiveScorerPage = lazy(() =>
   import('./pages/admin/LiveScorerPage').then((m) => ({ default: m.LiveScorerPage }))
 );
@@ -60,6 +63,7 @@ export function App() {
             <Route path="matches" element={<AdminMatchesPage />} />
             <Route path="teams" element={<AdminTeamsPage />} />
             <Route path="score/:id" element={<LiveScorerPage />} />
+            <Route path="admins" element={<AdminManagePage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
