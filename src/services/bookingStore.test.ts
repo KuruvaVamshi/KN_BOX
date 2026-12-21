@@ -1,9 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const mockSupabaseState = vi.hoisted(() => ({
+  configured: false,
+  rpc: vi.fn(),
+}));
+
 vi.mock('../lib/supabase', () => ({
-  isLocalDemoMode: true,
-  isSupabaseConfigured: false,
-  supabase: null,
+  get isLocalDemoMode() {
+    return !mockSupabaseState.configured;
+  },
+  get isSupabaseConfigured() {
+    return mockSupabaseState.configured;
+  },
+  get supabase() {
+    return mockSupabaseState.configured ? { rpc: mockSupabaseState.rpc } : null;
+  },
 }));
 
 import { addDaysToDateStr, getVenueTodayDateStr } from '../lib/bookingTime';
@@ -16,13 +27,7 @@ import {
   staffCreateBooking,
   staffUpdateBookingStatus,
 } from './bookingStore';
-import {
-  DEMO_ADMIN_EMAIL,
-  DEMO_ADMIN_PASS,
-  resetDemoData,
-  signInAdmin,
-  signOutAdmin,
-} from './tournamentStore';
+import { resetDemoData } from './tournamentStore';
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -40,11 +45,13 @@ function createMemoryStorage() {
   };
 }
 
-// Fixed IST morning timestamp: 2026-12-20 08:00 IST (02:30 UTC)
-const FIXED_NOW = new Date('2026-12-20T02:30:00Z');
+// Fixed IST morning timestamp: 2026-12-20 10:10 IST (04:40 UTC)
+const FIXED_NOW = new Date('2026-12-20T04:40:00Z');
 
-describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
+describe('Booking Store (local unconfigured mode + Supabase RPC delegation)', () => {
   beforeEach(() => {
+    mockSupabaseState.configured = false;
+    mockSupabaseState.rpc.mockReset();
     vi.stubGlobal('localStorage', createMemoryStorage());
     vi.stubGlobal('navigator', { onLine: true });
     resetDemoData();
@@ -55,13 +62,13 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     return addDaysToDateStr(getVenueTodayDateStr(FIXED_NOW), offsetDays);
   }
 
-  it('saves a guest request as pending with server-computed totals and supports idempotent retries', async () => {
+  it('saves a guest request as pending with 349/400 totals and supports idempotent retries', async () => {
     const bookingDate = futureDate(2);
     const reqId = '11111111-1111-4111-8111-111111111111';
 
     const first = await createGuestBookingRequest({
       bookingDate,
-      slotIds: [12, 13], // 6-7 PM (250) + 7-8 PM (300)
+      slotIds: [12, 13], // 6-7 PM (349) + 7-8 PM (400)
       customerName: 'Guest Team A',
       customerPhone: '9876543210',
       clientRequestId: reqId,
@@ -74,7 +81,7 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     expect(first.idempotent).toBe(false);
     expect(first.booking?.status).toBe('pending');
     expect(first.booking?.source).toBe('guest_web');
-    expect(first.booking?.totalAmountInr).toBe(550);
+    expect(first.booking?.totalAmountInr).toBe(749);
     expect(first.booking?.advanceAmountInr).toBe(300);
 
     // Retry with same clientRequestId must return existing booking without duplicating
@@ -95,7 +102,9 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     const s12 = avail.find((s) => s.slotId === 12);
     const s13 = avail.find((s) => s.slotId === 13);
     expect(s12?.status).toBe('pending');
+    expect(s12?.priceInr).toBe(349);
     expect(s13?.status).toBe('pending');
+    expect(s13?.priceInr).toBe(400);
     expect(Object.keys(s12 ?? {}).sort()).toEqual([
       'endHour',
       'priceInr',
@@ -104,6 +113,13 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
       'startHour',
       'status',
     ]);
+  });
+
+  it('locks the active 10 AM - 11 AM slot at 10:10 IST in availability', async () => {
+    const todayIst = getVenueTodayDateStr(FIXED_NOW);
+    const avail = await fetchPublicSlotAvailability(todayIst, { now: FIXED_NOW });
+    expect(avail.find((s) => s.slotId === 4)?.status).toBe('past'); // 10 AM - 11 AM locked at 10:10
+    expect(avail.find((s) => s.slotId === 5)?.status).toBe('available'); // 11 AM - 12 PM open
   });
 
   it('allows only ONE winner when two guests request the same slot simultaneously', async () => {
@@ -148,7 +164,6 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     });
     expect(initial.ok).toBe(true);
 
-    // Multi-slot [12, 13] conflicts on 13 -> neither 12 nor 13 may be reserved by second team
     const partialConflict = await createGuestBookingRequest({
       bookingDate,
       slotIds: [12, 13],
@@ -166,10 +181,8 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     expect(avail.find((s) => s.slotId === 13)?.status).toBe('pending');
   });
 
-  it('enforces staff auth, walk-in conflict rule, approval, and cancel slot release', async () => {
+  it('never grants fake staff access without Supabase configured', async () => {
     const bookingDate = futureDate(5);
-
-    // Signed-out caller cannot access staff APIs
     expect((await checkBookingStaffAccess()).isStaff).toBe(false);
     await expect(fetchStaffBookings()).rejects.toThrow(/UNAUTHORIZED/i);
     expect(
@@ -196,44 +209,63 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
         })
       ).code
     ).toBe('UNAUTHORIZED');
+  });
 
-    // Guest holds slot 11 pending
-    const guestReq = await createGuestBookingRequest({
-      bookingDate,
-      slotIds: [11],
-      customerName: 'Pending Guest',
-      customerPhone: '9666666666',
-      clientRequestId: '44444444-4444-4444-8444-444444444442',
-      now: FIXED_NOW,
-    });
-    expect(guestReq.ok).toBe(true);
+  it('delegates staff access, walk-in creation, approvals, and cancellations to Supabase RPCs', async () => {
+    mockSupabaseState.configured = true;
+    const bookingDate = futureDate(5);
 
-    // Sign in as authorized booking staff
-    await signInAdmin(DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASS);
-    expect((await checkBookingStaffAccess()).isStaff).toBe(true);
+    mockSupabaseState.rpc
+      .mockResolvedValueOnce({ data: { is_staff: true, role: 'owner' }, error: null })
+      .mockResolvedValueOnce({
+        data: {
+          ok: true,
+          code: 'SAVED',
+          booking: {
+            id: 'bk-rpc-1',
+            booking_date: bookingDate,
+            status: 'confirmed',
+            source: 'staff_walkin',
+            total_amount_inr: 349,
+            advance_amount_inr: 150,
+            slot_labels: ['4 PM - 5 PM'],
+          },
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { ok: true, code: 'UPDATED' },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: [
+          {
+            id: 'bk-rpc-1',
+            turf_id: 'kn-box-alampur',
+            booking_date: bookingDate,
+            customer_name: 'Real Walk-In',
+            customer_phone: '9876543210',
+            source: 'staff_walkin',
+            status: 'confirmed',
+            payment_status: 'paid_offline',
+            payment_method: 'cash',
+            total_amount_inr: 349,
+            advance_amount_inr: 150,
+            slot_ids: [10],
+            slot_labels: ['4 PM - 5 PM'],
+            created_at: FIXED_NOW.toISOString(),
+            updated_at: FIXED_NOW.toISOString(),
+          },
+        ],
+        error: null,
+      });
 
-    // Staff walk-in cannot double-book guest's pending slot 11
-    const walkInConflict = await staffCreateBooking({
-      bookingDate,
-      slotIds: [11],
-      customerName: 'Walk-in Conflict',
-      customerPhone: '9777777777',
-      clientRequestId: '44444444-4444-4444-8444-444444444443',
-      source: 'staff_walkin',
-      initialStatus: 'confirmed',
-      paymentStatus: 'paid_offline',
-      paymentMethod: 'cash',
-      now: FIXED_NOW,
-    });
-    expect(walkInConflict.ok).toBe(false);
-    expect(walkInConflict.code).toBe('SLOT_TAKEN');
-
-    // Staff walk-in on open slot 10 succeeds immediately as confirmed/booked
-    const walkIn = await staffCreateBooking({
+    expect(await checkBookingStaffAccess()).toEqual({ isStaff: true, role: 'owner' });
+    const created = await staffCreateBooking({
       bookingDate,
       slotIds: [10],
-      customerName: 'Walk-in Team',
-      customerPhone: '9777777777',
+      customerName: 'Real Walk-In',
+      customerPhone: '9876543210',
       clientRequestId: '44444444-4444-4444-8444-444444444444',
       source: 'staff_walkin',
       initialStatus: 'confirmed',
@@ -241,38 +273,31 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
       paymentMethod: 'cash',
       now: FIXED_NOW,
     });
-    expect(walkIn.ok).toBe(true);
-    expect(walkIn.booking?.status).toBe('confirmed');
+    expect(created.ok).toBe(true);
+    expect(created.booking?.totalAmountInr).toBe(349);
 
-    // Approve guest request -> becomes booked
-    const approved = await staffUpdateBookingStatus({
-      bookingId: guestReq.booking!.id,
-      newStatus: 'confirmed',
-      paymentStatus: 'paid_offline',
-      paymentMethod: 'upi_manual',
-    });
-    expect(approved.ok).toBe(true);
-
-    let avail = await fetchPublicSlotAvailability(bookingDate, { now: FIXED_NOW });
-    expect(avail.find((s) => s.slotId === 10)?.status).toBe('booked');
-    expect(avail.find((s) => s.slotId === 11)?.status).toBe('booked');
-
-    // Cancel guest booking -> releases slot 11 back to available immediately
-    const cancelled = await staffUpdateBookingStatus({
-      bookingId: guestReq.booking!.id,
+    const updated = await staffUpdateBookingStatus({
+      bookingId: 'bk-rpc-1',
       newStatus: 'cancelled',
-      cancelReason: 'Guest cancelled by phone',
+      cancelReason: 'Cancelled by phone',
     });
-    expect(cancelled.ok).toBe(true);
+    expect(updated.ok).toBe(true);
 
-    avail = await fetchPublicSlotAvailability(bookingDate, { now: FIXED_NOW });
-    expect(avail.find((s) => s.slotId === 11)?.status).toBe('available');
-    expect(avail.find((s) => s.slotId === 10)?.status).toBe('booked');
-
-    const staffList = await fetchStaffBookings();
-    expect(staffList.some((b) => b.id === walkIn.booking?.id)).toBe(true);
-
-    await signOutAdmin();
+    const rows = await fetchStaffBookings();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].customerName).toBe('Real Walk-In');
+    expect(mockSupabaseState.rpc).toHaveBeenCalledWith('staff_check_access');
+    expect(mockSupabaseState.rpc).toHaveBeenCalledWith(
+      'staff_create_booking',
+      expect.objectContaining({ p_slot_ids: [10], p_source: 'staff_walkin' })
+    );
+    expect(mockSupabaseState.rpc).toHaveBeenCalledWith(
+      'staff_update_booking_status',
+      expect.objectContaining({ p_booking_id: 'bk-rpc-1', p_new_status: 'cancelled' })
+    );
+    expect(mockSupabaseState.rpc).toHaveBeenCalledWith('staff_list_bookings', {
+      p_turf_id: 'kn-box-alampur',
+    });
   });
 
   it('rejects wrong inputs and refuses reads/writes when offline', async () => {
@@ -316,7 +341,6 @@ describe('Booking Store (Demo Mode parity with Supabase RPCs)', () => {
     expect(offlineGuest.ok).toBe(false);
     expect(offlineGuest.code).toBe('OFFLINE');
 
-    // Go back online and verify nothing was saved during offline attempt
     vi.stubGlobal('navigator', { onLine: true });
     const avail = await fetchPublicSlotAvailability(bookingDate, { now: FIXED_NOW });
     expect(avail.find((s) => s.slotId === 8)?.status).toBe('available');

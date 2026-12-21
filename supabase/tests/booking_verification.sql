@@ -12,10 +12,10 @@ order by tablename;
 select indexname, indexdef from pg_indexes
 where schemaname = 'public' and indexname = 'idx_booking_slots_one_active';
 
--- 2. Confirm 16 hourly slots seeded with correct Day (250) & Night (300) pricing
+-- 2. Confirm 16 hourly slots seeded with correct Day (349) & Night Lights (400) pricing
 select count(*) as slot_count,
-       sum(case when slot_id <= 12 and price_inr = 250 then 1 else 0 end) as day_slots_ok,
-       sum(case when slot_id >= 13 and price_inr = 300 then 1 else 0 end) as night_slots_ok
+       sum(case when slot_id <= 12 and price_inr = 349 then 1 else 0 end) as day_slots_ok,
+       sum(case when slot_id >= 13 and price_inr = 400 then 1 else 0 end) as night_slots_ok
 from public.booking_slot_definitions;
 
 -- 3. Verify anon cannot read PII tables directly (must return error 42501 when run as anon role)

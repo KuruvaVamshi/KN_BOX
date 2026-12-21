@@ -115,20 +115,20 @@ export function formatVenueDateDisplay(dateStr: string): string {
 }
 
 /**
- * Matches the original booking rule (`hour < currentHour` == `endHour <= currentHour`)
- * strictly in Asia/Kolkata:
- * - At 11:30 AM IST: "10 AM - 11 AM" (endHour 11 <= 11) is past; "11 AM - 12 PM" (endHour 12) stays open.
- * - At 11:00 PM IST (hour 23): all slots (max endHour 23 <= 23) are past.
+ * Locks a slot as soon as its start hour begins strictly in Asia/Kolkata:
+ * - At 09:59 AM IST (hour 9): "10 AM - 11 AM" (startHour 10 > 9) stays open.
+ * - At 10:10 AM IST (hour 10): "10 AM - 11 AM" (startHour 10 <= 10) is locked; "11 AM - 12 PM" stays open.
+ * - At 10:00 PM IST (hour 22): all slots (max startHour 22 <= 22) are locked for today.
  * - At 12:00 AM IST (midnight, hour 0): date rolls over and all 16 slots for the new day are open.
  */
 export function isSlotPastInVenueTz(
   bookingDate: string,
-  endHour: number,
+  startHour: number,
   now: Date = new Date()
 ): boolean {
   const venueNow = getVenueNowParts(now);
   if (bookingDate < venueNow.dateStr) return true;
-  if (bookingDate === venueNow.dateStr && endHour <= venueNow.hour) return true;
+  if (bookingDate === venueNow.dateStr && startHour <= venueNow.hour) return true;
   return false;
 }
 
@@ -223,10 +223,10 @@ export function validateBookingRequestInput(params: {
         message: 'One or more selected slots do not exist.',
       };
     }
-    if (isSlotPastInVenueTz(params.bookingDate, def.endHour, params.now)) {
+    if (isSlotPastInVenueTz(params.bookingDate, def.startHour, params.now)) {
       return {
         code: 'PAST_SLOT',
-        message: `Slot "${def.slotLabel}" has already passed.`,
+        message: `Slot "${def.slotLabel}" has already started or passed.`,
       };
     }
   }

@@ -14,8 +14,6 @@ import {
   popLastPendingOpForMatch,
 } from './ballQueue';
 import {
-  DEMO_ADMIN_EMAIL,
-  DEMO_ADMIN_PASS,
   createMatch,
   fetchMatchById,
   fetchTournamentBundle,
@@ -54,10 +52,12 @@ describe('Tournament Store & Offline Ball Queue (Demo Mode)', () => {
     resetDemoData();
   });
 
-  it('authenticates demo admin and reads seeded tournament data', async () => {
+  it('rejects demo/testing admin login when Supabase Auth is not configured and reads seeded tournament data', async () => {
     expect(await getSessionEmail()).toBeNull();
-    await signInAdmin(DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASS);
-    expect(await getSessionEmail()).toBe(DEMO_ADMIN_EMAIL);
+    await expect(signInAdmin('test@example.com', 'password123')).rejects.toThrow(
+      /Supabase Auth/i
+    );
+    expect(await getSessionEmail()).toBeNull();
 
     const bundle = await fetchTournamentBundle();
     expect(bundle.teams.length).toBeGreaterThanOrEqual(4);

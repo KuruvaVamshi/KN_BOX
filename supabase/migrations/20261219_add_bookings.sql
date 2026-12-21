@@ -46,29 +46,29 @@ create table if not exists public.booking_slot_definitions (
 insert into public.booking_turfs (
   id, name, timezone, day_price_inr, night_price_inr, advance_amount_inr
 ) values (
-  'kn-box-alampur', 'KN BOX Cricket', 'Asia/Kolkata', 250, 300, 150
+  'kn-box-alampur', 'KN BOX Cricket', 'Asia/Kolkata', 349, 400, 150
 )
 on conflict (id) do nothing;
 
 insert into public.booking_slot_definitions (
   slot_id, turf_id, slot_label, start_hour, end_hour, price_inr
 ) values
-  (1,  'kn-box-alampur', '7 AM - 8 AM',   7,  8,  250),
-  (2,  'kn-box-alampur', '8 AM - 9 AM',   8,  9,  250),
-  (3,  'kn-box-alampur', '9 AM - 10 AM',  9,  10, 250),
-  (4,  'kn-box-alampur', '10 AM - 11 AM', 10, 11, 250),
-  (5,  'kn-box-alampur', '11 AM - 12 PM', 11, 12, 250),
-  (6,  'kn-box-alampur', '12 PM - 1 PM',  12, 13, 250),
-  (7,  'kn-box-alampur', '1 PM - 2 PM',   13, 14, 250),
-  (8,  'kn-box-alampur', '2 PM - 3 PM',   14, 15, 250),
-  (9,  'kn-box-alampur', '3 PM - 4 PM',   15, 16, 250),
-  (10, 'kn-box-alampur', '4 PM - 5 PM',   16, 17, 250),
-  (11, 'kn-box-alampur', '5 PM - 6 PM',   17, 18, 250),
-  (12, 'kn-box-alampur', '6 PM - 7 PM',   18, 19, 250),
-  (13, 'kn-box-alampur', '7 PM - 8 PM',   19, 20, 300),
-  (14, 'kn-box-alampur', '8 PM - 9 PM',   20, 21, 300),
-  (15, 'kn-box-alampur', '9 PM - 10 PM',  21, 22, 300),
-  (16, 'kn-box-alampur', '10 PM - 11 PM', 22, 23, 300)
+  (1,  'kn-box-alampur', '7 AM - 8 AM',   7,  8,  349),
+  (2,  'kn-box-alampur', '8 AM - 9 AM',   8,  9,  349),
+  (3,  'kn-box-alampur', '9 AM - 10 AM',  9,  10, 349),
+  (4,  'kn-box-alampur', '10 AM - 11 AM', 10, 11, 349),
+  (5,  'kn-box-alampur', '11 AM - 12 PM', 11, 12, 349),
+  (6,  'kn-box-alampur', '12 PM - 1 PM',  12, 13, 349),
+  (7,  'kn-box-alampur', '1 PM - 2 PM',   13, 14, 349),
+  (8,  'kn-box-alampur', '2 PM - 3 PM',   14, 15, 349),
+  (9,  'kn-box-alampur', '3 PM - 4 PM',   15, 16, 349),
+  (10, 'kn-box-alampur', '4 PM - 5 PM',   16, 17, 349),
+  (11, 'kn-box-alampur', '5 PM - 6 PM',   17, 18, 349),
+  (12, 'kn-box-alampur', '6 PM - 7 PM',   18, 19, 349),
+  (13, 'kn-box-alampur', '7 PM - 8 PM',   19, 20, 400),
+  (14, 'kn-box-alampur', '8 PM - 9 PM',   20, 21, 400),
+  (15, 'kn-box-alampur', '9 PM - 10 PM',  21, 22, 400),
+  (16, 'kn-box-alampur', '10 PM - 11 PM', 22, 23, 400)
 on conflict (slot_id) do nothing;
 
 -- 2. BOOKING STAFF AUTHORIZATION TABLE (Separate from scorer permissions)
@@ -228,7 +228,7 @@ begin
     d.price_inr,
     case
       when v_target_date < v_today_ist then 'past'
-      when v_target_date = v_today_ist and d.end_hour <= v_current_hour_ist then 'past'
+      when v_target_date = v_today_ist and d.start_hour <= v_current_hour_ist then 'past'
       when bs.slot_status = 'confirmed' then 'booked'
       when bs.slot_status = 'pending' then 'pending'
       else 'available'
@@ -397,13 +397,13 @@ begin
     from public.booking_slot_definitions d
     where d.turf_id = p_turf_id
       and d.slot_id = any(v_unique_slot_ids)
-      and d.end_hour <= v_current_hour_ist;
+      and d.start_hour <= v_current_hour_ist;
 
     if v_past_count > 0 then
       return jsonb_build_object(
         'ok', false,
         'code', 'PAST_SLOT',
-        'message', 'One or more selected slots have already passed.'
+        'message', 'One or more selected slots have already started or passed.'
       );
     end if;
   end if;

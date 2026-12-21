@@ -14,11 +14,7 @@ import { compressImageFile } from '../utils/imageCompress';
 import { createInitialDemoDatabase, type DemoDatabase } from './demoSeed';
 
 const DEMO_STORAGE_KEY = 'turf_hunter_demo_db_v1';
-const DEMO_AUTH_KEY = 'turf_hunter_demo_admin_email';
 const DEMO_CHANNEL_NAME = 'turf-hunter-demo-sync';
-
-export const DEMO_ADMIN_EMAIL = 'admin@turfhunter.local';
-export const DEMO_ADMIN_PASS = 'turf2026';
 
 function getBroadcast(): BroadcastChannel | null {
   if (typeof BroadcastChannel === 'undefined') return null;
@@ -61,7 +57,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 export async function getSessionEmail(): Promise<string | null> {
   if (!isSupabaseConfigured || !supabase) {
-    return localStorage.getItem(DEMO_AUTH_KEY);
+    return null;
   }
   const { data } = await supabase.auth.getSession();
   return data.session?.user?.email ?? null;
@@ -69,11 +65,8 @@ export async function getSessionEmail(): Promise<string | null> {
 
 export function onAuthChange(cb: (email: string | null) => void): () => void {
   if (!isSupabaseConfigured || !supabase) {
-    const handler = (e: StorageEvent) => {
-      if (e.key === DEMO_AUTH_KEY) cb(e.newValue);
-    };
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
+    cb(null);
+    return () => {};
   }
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     cb(session?.user?.email ?? null);
@@ -83,14 +76,9 @@ export function onAuthChange(cb: (email: string | null) => void): () => void {
 
 export async function signInAdmin(email: string, password: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
-    if (
-      email.trim().toLowerCase() === DEMO_ADMIN_EMAIL &&
-      password === DEMO_ADMIN_PASS
-    ) {
-      localStorage.setItem(DEMO_AUTH_KEY, DEMO_ADMIN_EMAIL);
-      return;
-    }
-    throw new Error(`Demo mode login: use ${DEMO_ADMIN_EMAIL} / ${DEMO_ADMIN_PASS}`);
+    throw new Error(
+      'Admin login requires Supabase Auth to be configured (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY).'
+    );
   }
   const { error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
@@ -101,7 +89,6 @@ export async function signInAdmin(email: string, password: string): Promise<void
 
 export async function signOutAdmin(): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
-    localStorage.removeItem(DEMO_AUTH_KEY);
     return;
   }
   const { error } = await supabase.auth.signOut();

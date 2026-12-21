@@ -13,8 +13,8 @@ npm install
 npm run dev:demo
 ```
 
-`npm run dev:demo` loads `.env.demo` (`VITE_LOCAL_DEMO_MODE=true`), forcing all tournament scoring and booking flows to run against browser `localStorage` + cross-tab `BroadcastChannel` with dummy seed records.
-- Demo Admin Login (Score & Booking Admin): `admin@turfhunter.local` / `turf2026`
+`npm run dev:demo` loads `.env.demo` (`VITE_LOCAL_DEMO_MODE=true`), running public booking and scoreboard reads in browser `localStorage` + cross-tab `BroadcastChannel` with dummy seed records.
+- **Admin Login:** Uses **only** your real Supabase Auth email and password (no test/demo admin login is enabled). Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` (with `VITE_LOCAL_DEMO_MODE=false`) to sign in locally.
 
 To test against a **local or staging Supabase** project instead, create `.env.local` (never committed) with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_LOCAL_DEMO_MODE=false`, then run `npm run dev`.
 

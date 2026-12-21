@@ -18,7 +18,6 @@ import type {
   PublicSlotAvailability,
   StaffAccess,
 } from '../types/booking';
-import { DEMO_ADMIN_EMAIL, getSessionEmail } from './tournamentStore';
 
 const DEMO_BOOKINGS_KEY = 'kn_box_demo_bookings_v1';
 const DEMO_BOOKING_CHANNEL = 'kn-box-booking-sync';
@@ -56,7 +55,7 @@ function createSeedBookings(now: Date = new Date()): BookingRecord[] {
       paymentMethod: 'cash',
       paymentReference: 'DEMO-CASH-01',
       notes: 'Evening match (dummy seed record)',
-      totalAmountInr: 600,
+      totalAmountInr: 800,
       advanceAmountInr: 300,
       slotIds: [13, 14],
       slotLabels: ['7 PM - 8 PM', '8 PM - 9 PM'],
@@ -79,7 +78,7 @@ function createSeedBookings(now: Date = new Date()): BookingRecord[] {
       paymentMethod: 'offline',
       paymentReference: null,
       notes: 'Will pay at venue',
-      totalAmountInr: 250,
+      totalAmountInr: 349,
       advanceAmountInr: 150,
       slotIds: [11],
       slotLabels: ['5 PM - 6 PM'],
@@ -102,7 +101,7 @@ function createSeedBookings(now: Date = new Date()): BookingRecord[] {
       paymentMethod: 'offline',
       paymentReference: null,
       notes: 'Released slot example',
-      totalAmountInr: 300,
+      totalAmountInr: 400,
       advanceAmountInr: 150,
       slotIds: [15],
       slotLabels: ['9 PM - 10 PM'],
@@ -243,7 +242,7 @@ export async function fetchPublicSlotAvailability(
     const records = loadDemoBookings();
     const now = options?.now;
     return BOOKING_SLOTS.map((def) => {
-      if (isSlotPastInVenueTz(bookingDate, def.endHour, now)) {
+      if (isSlotPastInVenueTz(bookingDate, def.startHour, now)) {
         return { ...def, status: 'past' as const };
       }
       const match = records.find(
@@ -487,10 +486,6 @@ export async function createGuestBookingRequest(params: {
 
 export async function checkBookingStaffAccess(): Promise<StaffAccess> {
   if (!isSupabaseConfigured || !supabase) {
-    const email = await getSessionEmail();
-    if (email && email.toLowerCase() === DEMO_ADMIN_EMAIL.toLowerCase()) {
-      return { isStaff: true, role: 'owner' };
-    }
     return { isStaff: false, role: null };
   }
 

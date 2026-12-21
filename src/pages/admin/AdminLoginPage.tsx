@@ -2,12 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import {
-  DEMO_ADMIN_EMAIL,
-  DEMO_ADMIN_PASS,
-  getSessionEmail,
-  signInAdmin,
-} from '../../services/tournamentStore';
+import { getSessionEmail, signInAdmin } from '../../services/tournamentStore';
 import { alertError, toastSuccess } from '../../utils/sweetAlert';
 
 function getSafeNextPath(raw: string | null): string {
@@ -79,22 +74,12 @@ export function AdminLoginPage() {
 
           {!isSupabaseConfigured && (
             <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-              <div className="font-bold">Local Demo Mode Active</div>
-              <div className="mt-1 font-mono text-[11px] text-amber-100">
-                Email: {DEMO_ADMIN_EMAIL}
-                <br />
-                Pass: {DEMO_ADMIN_PASS}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_ADMIN_EMAIL);
-                  setPassword(DEMO_ADMIN_PASS);
-                }}
-                className="mt-2 rounded-lg bg-amber-400/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/30"
-              >
-                Fill Demo Credentials
-              </button>
+              <div className="font-bold">Supabase Auth Not Configured</div>
+              <p className="mt-1 text-[11px] text-amber-100">
+                Set <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in your environment
+                to sign in with your admin email and password.
+              </p>
             </div>
           )}
 
@@ -108,7 +93,7 @@ export function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="scorer@turfhunter.com"
+                placeholder="Enter your admin email"
                 className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
               />
             </div>
@@ -135,7 +120,7 @@ export function AdminLoginPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !isSupabaseConfigured}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black tap-feedback hover:bg-emerald-400 disabled:opacity-60"
             >
               <ShieldCheck className="h-4 w-4" />
