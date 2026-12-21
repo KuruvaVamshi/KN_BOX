@@ -29,6 +29,8 @@ create policy "Staff read own score_staff"
 
 revoke all on public.score_staff from public, anon, authenticated;
 grant select on public.score_staff to authenticated;
+-- Explicit grants for Edge Functions using service_role when auto-grants are disabled
+grant select, insert, update, delete on public.booking_staff, public.score_staff to service_role;
 
 -- 2. SEED EXISTING OWNERS INTO score_staff (no loss of access!)
 insert into public.score_staff (user_id, role, display_name)

@@ -69,7 +69,18 @@ Deno.serve(async (req) => {
     .eq('user_id', caller.id)
     .maybeSingle();
 
-  if (staffErr || callerStaff?.role !== 'owner') {
+  if (staffErr) {
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'DB_ERROR',
+        message: `Could not verify owner role: ${staffErr.message}`,
+      },
+      500
+    );
+  }
+
+  if (callerStaff?.role !== 'owner') {
     return jsonResponse(
       { ok: false, code: 'FORBIDDEN', message: 'Only the owner can manage admins.' },
       403
